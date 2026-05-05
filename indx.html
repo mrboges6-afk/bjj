@@ -1,0 +1,671 @@
+import { useState, useEffect, useRef } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  Flame, MapPin, Clock, Phone, Music2, Star,
+  UtensilsCrossed, GlassWater, Sandwich, Beef, Cookie,
+  Baby, Plus, Minus, Sparkles, Navigation,
+  Camera, Ghost, ShoppingCart, Trash2, X, Menu as MenuIcon
+} from 'lucide-react';
+
+type Category = 'الكل' | 'برجر' | 'ساندويتشات' | 'مقبلات' | 'إفطار' | 'وجبات أطفال' | 'إضافات' | 'مشروبات';
+
+interface MenuItem {
+  id: number;
+  name: string;
+  nameEn: string;
+  category: Category;
+  description: string;
+  image?: string;
+  popular?: boolean;
+}
+
+interface CartItem extends MenuItem { quantity: number; }
+
+const menuItems: MenuItem[] = [
+  { id: 1,  name:'بايتس بيف',          nameEn:'Bites Beef',           category:'برجر',          description:'قطعة لحم طازجة مع الجبن والخضار الطازجة وصلصة البايتس',   popular:true  },
+  { id: 2,  name:'دبل بيف',             nameEn:'Double Beef',          category:'برجر',          description:'قطعتين لحم طازجة مع الجبن والخضار وصلصة خاصة',             popular:true  },
+  { id: 3,  name:'بيف رومان',           nameEn:'Beef Romman',          category:'برجر',          description:'لحم بقري مع رمان وصلصة الرانش المميزة'                              },
+  { id: 4,  name:'شيتوس برجر',         nameEn:'Cheetos Burger',       category:'برجر',          description:'برجر لحم مع شيتوس مقرمش وصلصة الجبن'                               },
+  { id: 5,  name:'شيش طاووق برجر',    nameEn:'Grilled Chicken',      category:'برجر',          description:'دجاج مشوي متبل مع الخضار وصلصة الثومية'                            },
+  { id: 6,  name:'دجاج كريسبي',        nameEn:'Chicken Crispy',       category:'برجر',          description:'صدور دجاج مقرمشة مع الجبن والخس والمايونيز'                         },
+  { id: 7,  name:'أنجوس بيف',          nameEn:'Angus Beef',           category:'برجر',          description:'لحم أنجوس فاخر مع الجبن الشيدر والبصل المكرمل',         popular:true  },
+  { id: 8,  name:'ستربس ساندوتش',     nameEn:'Strips Sandwich',      category:'ساندويتشات',   description:'شرائح دجاج مقلية مع الخضار وصلصة الرانش'                            },
+  { id: 9,  name:'كريسبي ساندوتش',   nameEn:'Crispy Sandwich',      category:'ساندويتشات',   description:'دجاج كريسبي مع الجبن والخضار الطازجة'                              },
+  { id: 10, name:'كريسبي رانش ساندوتش',nameEn:'Crispy Ranch',        category:'ساندويتشات',   description:'دجاج كريسبي مع صلصة الرانش الخاصة'                                 },
+  { id: 11, name:'جمبري ساندوتش',     nameEn:'Shrimp Sandwich',      category:'ساندويتشات',   description:'جمبري مقلي مقرمش مع الخضار وصلصة التارتار',              popular:true  },
+  { id: 12, name:'شيش طاووق راب',     nameEn:'Shish Tawook Wrap',    category:'ساندويتشات',   description:'دجاج مشوي متبل ملفوف مع الخضار والثومية'                           },
+  { id: 13, name:'شيش ساندوتش',       nameEn:'Shish Sandwich',       category:'ساندويتشات',   description:'لحم شيش مشوي مع البصل والطماطم والطحينة'                           },
+  { id: 14, name:'هوت دوغ ساندوتش',  nameEn:'Hot Dog Sandwich',     category:'ساندويتشات',   description:'هوت دوغ مع الخردل والكاتشب والبصل المقلي'                          },
+  { id: 15, name:'ميكس فرايز',         nameEn:'Mix Fries',            category:'مقبلات',       description:'بطاطس مقلية مع شرائح الدجاج والبهارات الخاصة',           popular:true  },
+  { id: 16, name:'تشيكن فرايز',        nameEn:'Chicken Fries',        category:'مقبلات',       description:'شرائح دجاج مقلية مقرمشة مع صلصة الديب'                             },
+  { id: 17, name:'تشيز فرايز',         nameEn:'Cheese Fries',         category:'مقبلات',       description:'بطاطس مع صلصة الجبن الساخنة والبهارات'                             },
+  { id: 18, name:'شيتوس فرايز',        nameEn:'Cheetos Fries',        category:'مقبلات',       description:'بطاطس مع شيتوس مفتت وصلصة الجبن'                                   },
+  { id: 19, name:'سلطة رانش',          nameEn:'Ranch Salad',          category:'مقبلات',       description:'خضار طازجة مع صلصة الرانش والدجاج المشوي'                          },
+  { id: 20, name:'بطاطس',              nameEn:'French Fries',         category:'مقبلات',       description:'بطاطس مقلية ذهبية مقرمشة'                                          },
+  { id: 21, name:'حلقات بصل',          nameEn:'Onion Rings',          category:'مقبلات',       description:'حلقات بصل مقلية مقرمشة مع صلصة الباربيكيو'                         },
+  { id: 22, name:'هالابينو',           nameEn:'Jalapeños',            category:'مقبلات',       description:'فلفل هالابينو مقلي محشو بالجبن'                                    },
+  { id: 23, name:'ناكيتس',             nameEn:'Nuggets',              category:'مقبلات',       description:'قطع دجاج ناكيتس مقرمشة مع الصلصات'                                },
+  { id: 24, name:'بروست',              nameEn:'Broast',               category:'مقبلات',       description:'دجاج بروست مقلي مقرمش مع البطاطس والخبز',                popular:true  },
+  { id: 25, name:'بانكيك ستاك',        nameEn:'Pancake Stack',        category:'إفطار',        description:'بانكيك ستاك مع الزبدة والصوص',   image:'https://images.pexels.com/photos/10686446/pexels-photo-10686446.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600', popular:true },
+  { id: 26, name:'أومليت بالجبنة',     nameEn:'Cheesy Omelette',      category:'إفطار',        description:'أومليت بالجبنة مع توست ومشروب',  image:'https://images.pexels.com/photos/6488857/pexels-photo-6488857.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600'                },
+  { id: 27, name:'هنجري بايتس كلاسيك',nameEn:'Hungry Bites Classic',  category:'إفطار',        description:'طبق كلاسيك مع بيض وتوست ومشروب', image:'https://images.pexels.com/photos/12439492/pexels-photo-12439492.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600'               },
+  { id: 28, name:'بيج بايتس بلاتر',   nameEn:'Big Bites Platter',    category:'إفطار',        description:'طبق إفطار كبير مع أومليت وتوست',  image:'https://images.pexels.com/photos/1543613/pexels-photo-1543613.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600',  popular:true },
+  { id: 29, name:'كلوب ساندوتش',      nameEn:'Club Sandwich',        category:'إفطار',        description:'كلوب ساندوتش مع بطاطس ومشروب',   image:'https://images.pexels.com/photos/10617285/pexels-photo-10617285.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600'               },
+  { id: 30, name:'وافل دلايت',         nameEn:'Waffle Delight',       category:'إفطار',        description:'وافل دلايت مع الصوص والزبدة',     image:'https://images.pexels.com/photos/31822994/pexels-photo-31822994.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600',  popular:true },
+  { id: 31, name:'وجبة أطفال',         nameEn:'Kids Meal',            category:'وجبات أطفال', description:'برجر صغير + بطاطس + عصير + لعبة', popular:true },
+  { id: 32, name:'جبن إضافي',          nameEn:'Extra Cheese',         category:'إضافات',      description:'شريحة جبن شيدر إضافية'                                             },
+  { id: 33, name:'هالابينو إضافي',     nameEn:'Extra Jalapeños',      category:'إضافات',      description:'فلفل هالابينو حار إضافي'                                           },
+  { id: 34, name:'رانش إضافي',         nameEn:'Extra Ranch',          category:'إضافات',      description:'صلصة الرانش الإضافية'                                              },
+  { id: 35, name:'فريتش إضافي',        nameEn:'Extra French',         category:'إضافات',      description:'صلصة الفريتش الإضافية'                                             },
+  { id: 36, name:'فلام إضافي',         nameEn:'Extra Flame',          category:'إضافات',      description:'صلصة الفلام الحارة الإضافية'                                       },
+  { id: 37, name:'بافالو إضافي',       nameEn:'Extra Buffalo',        category:'إضافات',      description:'صلصة البافالو الحارة الإضافية'                                     },
+  { id: 38, name:'باربيكيو إضافي',     nameEn:'Extra BBQ',            category:'إضافات',      description:'صلصة الباربيكيو الإضافية'                                          },
+  { id: 39, name:'مايونيز إضافي',      nameEn:'Extra Mayo',           category:'إضافات',      description:'مايونيز إضافي'                                                     },
+  { id: 40, name:'كاتشب إضافي',        nameEn:'Extra Ketchup',        category:'إضافات',      description:'كاتشب إضافي'                                                       },
+  { id: 41, name:'عصير برتقال',        nameEn:'Orange Juice',         category:'مشروبات',     description:'عصير برتقال طازج 100%',   image:'https://images.pexels.com/photos/10277954/pexels-photo-10277954.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600'   },
+  { id: 42, name:'ليمون نعناع',        nameEn:'Lemon Mint',           category:'مشروبات',     description:'ليمون نعناع منعش مع الثلج', image:'https://images.pexels.com/photos/36925831/pexels-photo-36925831.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600',  popular:true },
+  { id: 43, name:'كوكتيل',             nameEn:'Cocktail',             category:'مشروبات',     description:'كوكتيل فواكه طازجة متنوعة',  image:'https://images.pexels.com/photos/8375041/pexels-photo-8375041.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600'    },
+  { id: 44, name:'مانجو',              nameEn:'Mango',                category:'مشروبات',     description:'عصير مانجو طازج وكثيف',     image:'https://images.pexels.com/photos/18142597/pexels-photo-18142597.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600'    },
+  { id: 45, name:'بيبسي',              nameEn:'Pepsi',                category:'مشروبات',     description:'علبة بيبسي 330 مل',         image:'https://images.pexels.com/photos/1292294/pexels-photo-1292294.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600'      },
+  { id: 46, name:'دايت بيبسي',         nameEn:'Diet Pepsi',           category:'مشروبات',     description:'علبة دايت بيبسي 330 مل',    image:'https://images.pexels.com/photos/50593/coca-cola-cold-drink-soft-drink-coke-50593.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600' },
+  { id: 47, name:'ميرندا',             nameEn:'Mirinda',              category:'مشروبات',     description:'علبة ميرندا برتقال 330 مل', image:'https://images.pexels.com/photos/3008/drinks-sodas-cans.jpg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600'              },
+  { id: 48, name:'سفن أب',             nameEn:'7up',                  category:'مشروبات',     description:'علبة سفن أب 330 مل',        image:'https://images.pexels.com/photos/50594/coca-cola-cold-drink-soft-drink-coke-50594.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600' },
+  { id: 49, name:'مياه معبأة',         nameEn:'Water Bottle',         category:'مشروبات',     description:'قارورة مياه معبأة 500 مل',  image:'https://images.pexels.com/photos/1000084/pexels-photo-1000084.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600'      },
+  { id: 50, name:'قهوة',               nameEn:'Coffee',               category:'مشروبات',     description:'قهوة عربية ساخنة',          image:'https://images.pexels.com/photos/312418/pexels-photo-312418.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=400&w=600'         },
+];
+
+const categories: { label: Category; icon: React.ReactNode }[] = [
+  { label:'الكل',         icon:<UtensilsCrossed size={14}/> },
+  { label:'برجر',         icon:<Beef size={14}/> },
+  { label:'ساندويتشات',  icon:<Sandwich size={14}/> },
+  { label:'مقبلات',       icon:<Cookie size={14}/> },
+  { label:'إفطار',        icon:<Sparkles size={14}/> },
+  { label:'وجبات أطفال', icon:<Baby size={14}/> },
+  { label:'إضافات',       icon:<Plus size={14}/> },
+  { label:'مشروبات',      icon:<GlassWater size={14}/> },
+];
+
+const navLinks = [
+  { label:'الرئيسية', id:'hero'     },
+  { label:'القائمة',  id:'menu'     },
+  { label:'من نحن',   id:'about'    },
+  { label:'المعرض',   id:'gallery'  },
+  { label:'الفروع',   id:'location' },
+];
+
+function scrollTo(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+}
+
+function Logo({ small }: { small?: boolean }) {
+  return (
+    <div className="flex items-center gap-2">
+      <img src="/images/logo.png" alt="Logo" className={`${small ? 'h-8 w-8' : 'h-9 w-9'} rounded-lg object-contain`} />
+      <span className={`font-black ${small ? 'text-base' : 'text-lg'}`}>
+        <span className="text-white">Hungry</span>
+        <span className="text-brand-red">Bite</span>
+        <span className="text-brand-gold">$</span>
+      </span>
+    </div>
+  );
+}
+
+function Navbar({ cartCount, onCartOpen }: { cartCount: number; onCartOpen: () => void }) {
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const fn = () => setScrolled(window.scrollY > 30);
+    window.addEventListener('scroll', fn, { passive: true });
+    return () => window.removeEventListener('scroll', fn);
+  }, []);
+
+  return (
+    <>
+      <nav className={`fixed top-0 inset-x-0 z-50 transition-colors duration-300 ${scrolled ? 'bg-brand-dark/95 backdrop-blur-md' : 'bg-transparent'}`}>
+        <div className="max-w-6xl mx-auto px-4 flex items-center justify-between h-14">
+          <Logo />
+
+          <div className="hidden md:flex items-center gap-6">
+            {navLinks.map(l => (
+              <button key={l.id} onClick={() => scrollTo(l.id)} className="text-gray-300 hover:text-white text-sm font-medium transition-colors">
+                {l.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onCartOpen}
+              className="relative flex items-center gap-1.5 bg-brand-purple/20 border border-brand-purple/40 text-brand-purple-light px-3 py-1.5 rounded-full text-xs font-bold"
+            >
+              <ShoppingCart size={14} />
+              السلة
+              {cartCount > 0 && (
+                <span className="absolute -top-1.5 -left-1.5 h-4 w-4 rounded-full bg-brand-red text-[9px] font-bold text-white flex items-center justify-center">
+                  {cartCount}
+                </span>
+              )}
+            </button>
+            <button
+              onClick={() => setMenuOpen(true)}
+              className="md:hidden p-2 text-gray-300"
+            >
+              <MenuIcon size={20} />
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <AnimatePresence>
+        {menuOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[60] bg-black/70"
+              onClick={() => setMenuOpen(false)}
+            />
+            <motion.div
+              initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
+              transition={{ type: 'tween', duration: 0.22 }}
+              className="fixed right-0 top-0 z-[70] h-full w-64 bg-brand-dark border-l border-white/10 flex flex-col"
+            >
+              <div className="flex items-center justify-between p-4 border-b border-white/10">
+                <Logo small />
+                <button onClick={() => setMenuOpen(false)} className="p-1.5 text-gray-400"><X size={18} /></button>
+              </div>
+              <div className="flex-1 py-3 px-3 space-y-0.5">
+                {navLinks.map(l => (
+                  <button
+                    key={l.id}
+                    onClick={() => { scrollTo(l.id); setMenuOpen(false); }}
+                    className="w-full text-right py-3 px-3 rounded-xl text-white text-sm font-medium hover:bg-white/10 active:bg-white/20 transition-colors"
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+              <div className="p-4 border-t border-white/10">
+                <a
+                  href="https://wa.me/966564035409"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-brand-purple to-brand-purple-light text-white py-2.5 rounded-xl font-bold text-sm"
+                >
+                  <Phone size={14} />
+                  تواصل معنا
+                </a>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+function BottomNav({ cartCount, onCartOpen }: { cartCount: number; onCartOpen: () => void }) {
+  return (
+    <nav className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-brand-dark/95 backdrop-blur-md border-t border-white/10">
+      <div className="flex items-stretch h-14">
+        {[
+          { label:'الرئيسية', id:'hero',     icon:<UtensilsCrossed size={18}/> },
+          { label:'القائمة',  id:'menu',     icon:<Beef size={18}/> },
+          { label:'المعرض',   id:'gallery',  icon:<Camera size={18}/> },
+          { label:'الفروع',   id:'location', icon:<MapPin size={18}/> },
+        ].map(l => (
+          <button
+            key={l.id}
+            onClick={() => scrollTo(l.id)}
+            className="flex-1 flex flex-col items-center justify-center gap-0.5 text-gray-400 active:text-brand-purple-light transition-colors"
+          >
+            {l.icon}
+            <span className="text-[10px]">{l.label}</span>
+          </button>
+        ))}
+        <button
+          onClick={onCartOpen}
+          className="flex-1 flex flex-col items-center justify-center gap-0.5 text-gray-400 active:text-brand-purple-light transition-colors relative"
+        >
+          <ShoppingCart size={18} />
+          <span className="text-[10px]">السلة</span>
+          {cartCount > 0 && (
+            <span className="absolute top-1.5 right-4 h-4 w-4 rounded-full bg-brand-red text-[9px] font-bold text-white flex items-center justify-center">
+              {cartCount}
+            </span>
+          )}
+        </button>
+      </div>
+    </nav>
+  );
+}
+
+function Hero() {
+  return (
+    <section id="hero" className="relative min-h-[100svh] flex items-center overflow-hidden">
+      <div className="absolute inset-0">
+        <img src="/images/hero-burger.jpg" alt="" className="w-full h-full object-cover" loading="eager" fetchPriority="high" />
+        <div className="absolute inset-0 bg-gradient-to-br from-brand-dark/95 via-brand-dark/75 to-brand-dark/40" />
+        <div className="absolute inset-0 bg-gradient-to-t from-brand-dark via-transparent to-transparent" />
+      </div>
+
+      <div className="relative z-10 max-w-6xl mx-auto px-4 pt-16 pb-20">
+        <div className="max-w-lg">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-white leading-tight mb-2">
+            الجوع ماله حل.. <span className="text-brand-red">إلا بيتس!</span>
+          </h1>
+          <p className="text-sm md:text-base text-gray-300 mb-1">
+            No cure for hunger.. except <span className="text-brand-orange font-bold">Bites!</span>
+          </p>
+          <p className="text-xs text-gray-400 mb-6">استعدوا لتجربة طعم لا تُنسى</p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => scrollTo('menu')}
+              className="flex items-center gap-2 bg-gradient-to-r from-brand-purple to-brand-purple-light text-white px-5 py-2.5 rounded-full font-bold text-sm"
+            >
+              <UtensilsCrossed size={15} />
+              تصفح المنيو
+            </button>
+            <a
+              href="https://wa.me/966564035409"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 border border-white/25 text-white px-5 py-2.5 rounded-full font-bold text-sm"
+            >
+              <Phone size={15} />
+              اطلب الآن
+            </a>
+          </div>
+        </div>
+      </div>
+      <div className="absolute bottom-0 inset-x-0 h-24 bg-gradient-to-t from-brand-dark to-transparent" />
+    </section>
+  );
+}
+
+function CategoryTabs({ active, onChange }: { active: Category; onChange: (c: Category) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  return (
+    <div
+      ref={ref}
+      className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none"
+      style={{ scrollbarWidth: 'none' }}
+    >
+      {categories.map(c => (
+        <button
+          key={c.label}
+          onClick={() => { onChange(c.label); ref.current?.scrollTo({ behavior: 'smooth', left: 0 }); }}
+          className={`flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+            active === c.label ? 'tab-active' : 'tab-inactive'
+          }`}
+        >
+          {c.icon}
+          {c.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function getCategoryImage(item: MenuItem): string {
+  if (item.image) return item.image;
+  switch (item.category) {
+    case 'برجر':        return '/images/burgers.jpg';
+    case 'ساندويتشات': return '/images/sandwiches.jpg';
+    case 'مقبلات':      return '/images/fries.jpg';
+    case 'مشروبات':     return '/images/drinks.jpg';
+    default:             return '/images/gallery1.jpg';
+  }
+}
+
+function MenuCard({ item, onAdd }: { item: MenuItem; onAdd: () => void }) {
+  return (
+    <div className="menu-card bg-white/5 border border-white/10 rounded-xl overflow-hidden">
+      <div className="relative h-36 bg-gray-900">
+        <img
+          src={getCategoryImage(item)}
+          alt={item.name}
+          loading="lazy"
+          decoding="async"
+          className="w-full h-full object-cover"
+          onError={e => {
+            (e.currentTarget as HTMLImageElement).src =
+              item.category === 'إفطار' ? '/images/gallery1.jpg' : '/images/drinks.jpg';
+          }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+        {item.popular && (
+          <span className="absolute top-2 right-2 bg-brand-red text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-0.5">
+            <Star size={9} fill="currentColor" />
+            الأكثر مبيعاً
+          </span>
+        )}
+      </div>
+      <div className="p-3">
+        <p className="text-white font-bold text-sm leading-tight">{item.name}</p>
+        <p className="text-gray-400 text-xs mt-0.5 mb-3 line-clamp-2">{item.description}</p>
+        <button
+          onClick={onAdd}
+          className="w-full flex items-center justify-center gap-1.5 bg-brand-purple/20 active:bg-brand-purple border border-brand-purple/30 text-brand-purple-light active:text-white rounded-lg py-2 text-xs font-bold transition-colors"
+        >
+          <Plus size={13} />
+          أضف للسلة
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function MenuSection({ onAddToCart }: { onAddToCart: (item: MenuItem) => void }) {
+  const [active, setActive] = useState<Category>('الكل');
+  const [showAll, setShowAll] = useState(false);
+
+  const filtered = active === 'الكل' ? menuItems : menuItems.filter(i => i.category === active);
+  const visible = showAll ? filtered : filtered.slice(0, 8);
+
+  return (
+    <section id="menu" className="py-12 px-4">
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center mb-6">
+          <div className="flex items-center justify-center gap-2 mb-1">
+            <div className="h-px w-8 bg-gradient-to-l from-brand-purple to-transparent" />
+            <Flame className="text-brand-orange" size={14} />
+            <div className="h-px w-8 bg-gradient-to-r from-brand-purple to-transparent" />
+          </div>
+          <h2 className="text-2xl md:text-3xl font-bold text-white glow-text">القائمة</h2>
+          <p className="text-gray-400 text-xs mt-1">تشكيلة واسعة من ألذ الأصناف</p>
+        </div>
+
+        <div className="mb-5">
+          <CategoryTabs active={active} onChange={c => { setActive(c); setShowAll(false); }} />
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          {visible.map(item => (
+            <MenuCard key={item.id} item={item} onAdd={() => onAddToCart(item)} />
+          ))}
+        </div>
+
+        {filtered.length > 8 && !showAll && (
+          <div className="text-center mt-6">
+            <button
+              onClick={() => setShowAll(true)}
+              className="bg-white/5 border border-white/10 text-white px-5 py-2 rounded-full text-sm font-bold"
+            >
+              عرض الكل ({filtered.length})
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function AboutSection() {
+  return (
+    <section id="about" className="py-12 px-4">
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center mb-6">
+          <div className="flex items-center justify-center gap-2 mb-1">
+            <div className="h-px w-8 bg-gradient-to-l from-brand-purple to-transparent" />
+            <Flame className="text-brand-orange" size={14} />
+            <div className="h-px w-8 bg-gradient-to-r from-brand-purple to-transparent" />
+          </div>
+          <h2 className="text-2xl md:text-3xl font-bold text-white glow-text">من نحن</h2>
+        </div>
+        <div className="grid md:grid-cols-2 gap-6 items-center">
+          <div className="space-y-3">
+            <h3 className="text-lg md:text-xl font-bold text-white">مرحباً بكم في <span className="text-brand-orange">Hungry Bites</span></h3>
+            <p className="text-gray-300 text-sm leading-relaxed">
+              في Hungry Bites نؤمن أن الطعام ليس مجرد وجبة، بل تجربة متكاملة. نستخدم أفضل المكونات الطازجة لتقديم نكهات لا تُنسى في كل لقمة.
+            </p>
+            <a
+              href="https://wa.me/966564035409"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 bg-gradient-to-r from-brand-purple to-brand-purple-light text-white px-4 py-2 rounded-full font-bold text-xs"
+            >
+              <Phone size={13} />
+              تواصل معنا
+            </a>
+          </div>
+          <div className="flex items-center justify-center">
+            <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-white/10 via-brand-purple/10 to-brand-orange/10 p-8">
+              <img src="/images/logo.png" alt="Hungry Bites" className="h-36 w-36 md:h-44 md:w-44 object-contain" loading="lazy" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function GallerySection() {
+  const imgs = [
+    { src:'/images/gallery1.jpg',  t:'برجر لحم طازج'      },
+    { src:'/images/gallery2.jpg',  t:'ساندوتش كريسبي'      },
+    { src:'/images/gallery3.jpg',  t:'مقبلات متنوعة'       },
+    { src:'/images/burgers.jpg',   t:'تشكيلة البرجر'       },
+    { src:'/images/sandwiches.jpg',t:'الساندويتشات'        },
+    { src:'/images/fries.jpg',     t:'المقبلات والبطاطس'   },
+    { src:'/images/drinks.jpg',    t:'المشروبات المنعشة'   },
+    { src:'/images/storefront.jpg',t:'فرعنا'               },
+  ];
+  return (
+    <section id="gallery" className="py-12 px-4">
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center mb-6">
+          <div className="flex items-center justify-center gap-2 mb-1">
+            <div className="h-px w-8 bg-gradient-to-l from-brand-purple to-transparent" />
+            <Flame className="text-brand-orange" size={14} />
+            <div className="h-px w-8 bg-gradient-to-r from-brand-purple to-transparent" />
+          </div>
+          <h2 className="text-2xl md:text-3xl font-bold text-white glow-text">معرض الصور</h2>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
+          {imgs.map(img => (
+            <div key={img.t} className="relative rounded-xl overflow-hidden group">
+              <img
+                src={img.src}
+                alt={img.t}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-32 md:h-48 object-cover group-hover:scale-105 transition-transform duration-400"
+              />
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-2">
+                <span className="text-white text-xs font-medium">{img.t}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function InfoCards() {
+  return (
+    <section id="location" className="py-12 px-4">
+      <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
+          <div className="w-10 h-10 bg-brand-orange/20 rounded-full flex items-center justify-center mx-auto mb-3">
+            <MapPin className="text-brand-orange" size={18} />
+          </div>
+          <h3 className="text-white font-bold mb-2 text-sm">موقعنا</h3>
+          <a href="https://maps.app.goo.gl/mhkGnnrWDpgCvJrcA" target="_blank" rel="noopener noreferrer" className="block rounded-lg overflow-hidden h-24 mb-2 relative">
+            <iframe
+              src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d3000!2d39.85!3d21.35!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2z2KjYrdix2Kk!5e0!3m2!1sar!2ssa"
+              width="100%" height="100%"
+              style={{ border:0, pointerEvents:'none' }}
+              loading="lazy"
+            />
+            <div className="absolute bottom-1 inset-x-1 text-center">
+              <span className="text-gray-300 text-[10px] bg-black/60 rounded px-1 py-0.5">بحره - السعودية</span>
+            </div>
+          </a>
+          <a href="https://maps.app.goo.gl/mhkGnnrWDpgCvJrcA" target="_blank" rel="noopener noreferrer" className="text-brand-purple-light text-xs flex items-center gap-1 justify-center">
+            <Navigation size={11} /> الاتجاهات
+          </a>
+        </div>
+
+        <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
+          <div className="w-10 h-10 bg-brand-gold/20 rounded-full flex items-center justify-center mx-auto mb-3">
+            <Clock className="text-brand-gold" size={18} />
+          </div>
+          <h3 className="text-white font-bold mb-2 text-sm">ساعات العمل</h3>
+          <p className="text-white font-bold text-lg mb-2">٢٤ ساعة</p>
+          <div className="bg-brand-purple/10 rounded-lg py-1.5">
+            <p className="text-brand-purple-light text-xs font-bold">مفتوح الآن</p>
+          </div>
+        </div>
+
+        <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
+          <div className="w-10 h-10 bg-brand-purple/20 rounded-full flex items-center justify-center mx-auto mb-3">
+            <Phone className="text-brand-purple-light" size={18} />
+          </div>
+          <h3 className="text-white font-bold mb-2 text-sm">تواصل معنا</h3>
+          <a href="https://wa.me/966564035409" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1.5 text-white font-bold text-sm mb-3">
+            <Phone size={13} className="text-brand-purple-light" />
+            056 403 5409
+          </a>
+          <div className="flex justify-center gap-2.5">
+            <a href="#" className="w-8 h-8 bg-white/10 rounded-full flex items-center justify-center"><Camera size={14} className="text-white" /></a>
+            <a href="#" className="w-8 h-8 bg-white/10 rounded-full flex items-center justify-center"><Ghost size={14} className="text-white" /></a>
+            <a href="#" className="w-8 h-8 bg-white/10 rounded-full flex items-center justify-center"><Music2 size={14} className="text-white" /></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="border-t border-white/10 py-6 px-4">
+      <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+        <Logo small />
+        <p className="text-gray-600 text-xs">© 2025 Hungry Bites. جميع الحقوق محفوظة.</p>
+        <div className="flex items-center gap-3">
+          <a href="#" className="text-gray-500 hover:text-brand-purple-light"><Camera size={15} /></a>
+          <a href="#" className="text-gray-500 hover:text-brand-purple-light"><Ghost size={15} /></a>
+          <a href="#" className="text-gray-500 hover:text-brand-purple-light"><Music2 size={15} /></a>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+function CartDrawer({ cart, isOpen, onClose, onAdd, onRemoveOne, onRemove, onClear }:
+  { cart: CartItem[]; isOpen: boolean; onClose: () => void; onAdd: (i: MenuItem) => void; onRemoveOne: (id: number) => void; onRemove: (id: number) => void; onClear: () => void; }
+) {
+  const total = cart.reduce((s, i) => s + i.quantity, 0);
+  const msg = `السلام عليكم، أبغى أطلب:\n${cart.map(i => `${i.quantity} x ${i.name}`).join('\n')}`;
+  const waHref = `https://wa.me/966564035409?text=${encodeURIComponent(msg)}`;
+
+  return (
+    <>
+      <AnimatePresence>
+        {isOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[60] bg-black/60" onClick={onClose} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {isOpen && (
+          <motion.aside
+            initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
+            transition={{ type: 'tween', duration: 0.22 }}
+            className="fixed right-0 top-0 z-[70] flex h-full w-full max-w-xs flex-col bg-brand-dark border-l border-white/10"
+          >
+            <div className="flex items-center justify-between border-b border-white/10 p-4">
+              <div>
+                <h3 className="font-bold text-white">سلة الطلبات</h3>
+                <p className="text-xs text-gray-400">{total} صنف</p>
+              </div>
+              <button onClick={onClose} className="p-1.5 text-gray-400"><X size={18} /></button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 space-y-2">
+              {cart.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-center gap-3">
+                  <ShoppingCart className="text-brand-purple-light" size={40} />
+                  <p className="text-white font-bold text-sm">السلة فارغة</p>
+                  <p className="text-gray-500 text-xs">أضف أصنافاً من القائمة</p>
+                </div>
+              ) : cart.map(item => (
+                <div key={item.id} className="rounded-xl border border-white/10 bg-white/5 p-3">
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <p className="text-white font-bold text-sm leading-tight">{item.name}</p>
+                    <button onClick={() => onRemove(item.id)} className="text-gray-500 active:text-brand-red">
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/20 p-0.5 w-fit">
+                    <button onClick={() => onAdd(item)} className="rounded-full bg-brand-purple w-7 h-7 flex items-center justify-center text-white"><Plus size={13} /></button>
+                    <span className="w-6 text-center font-bold text-white text-sm">{item.quantity}</span>
+                    <button onClick={() => onRemoveOne(item.id)} className="rounded-full bg-white/10 w-7 h-7 flex items-center justify-center text-white"><Minus size={13} /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="p-3 border-t border-white/10 space-y-2">
+              <a
+                href={cart.length ? waHref : undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 font-bold text-sm ${cart.length ? 'bg-gradient-to-r from-brand-purple to-brand-purple-light text-white' : 'pointer-events-none bg-white/10 text-gray-500'}`}
+              >
+                <Phone size={15} />
+                إرسال الطلب بالواتساب
+              </a>
+              {cart.length > 0 && (
+                <button onClick={onClear} className="w-full py-2 text-xs font-bold text-gray-500 border border-white/10 rounded-xl hover:bg-white/5">
+                  تفريغ السلة
+                </button>
+              )}
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+export default function App() {
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+
+  const addToCart = (item: MenuItem) =>
+    setCart(cur => {
+      const ex = cur.find(c => c.id === item.id);
+      if (ex) return cur.map(c => c.id === item.id ? { ...c, quantity: c.quantity + 1 } : c);
+      return [...cur, { ...item, quantity: 1 }];
+    });
+
+  const removeOne = (id: number) =>
+    setCart(cur => cur.map(c => c.id === id ? { ...c, quantity: c.quantity - 1 } : c).filter(c => c.quantity > 0));
+
+  const remove = (id: number) => setCart(cur => cur.filter(c => c.id !== id));
+
+  const cartCount = cart.reduce((s, c) => s + c.quantity, 0);
+
+  return (
+    <div className="min-h-screen bg-brand-dark text-white font-cairo mobile-pad">
+      <Navbar cartCount={cartCount} onCartOpen={() => setIsCartOpen(true)} />
+      <Hero />
+      <MenuSection onAddToCart={addToCart} />
+      <AboutSection />
+      <GallerySection />
+      <InfoCards />
+      <Footer />
+      <BottomNav cartCount={cartCount} onCartOpen={() => setIsCartOpen(true)} />
+      <CartDrawer
+        cart={cart}
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        onAdd={addToCart}
+        onRemoveOne={removeOne}
+        onRemove={remove}
+        onClear={() => setCart([])}
+      />
+    </div>
+  );
+}
